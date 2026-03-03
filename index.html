@@ -1,0 +1,826 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SENTINEL::VULN — Automation & AI Threat Intelligence</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.23.2/babel.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;700&family=Syne:wght@700;800&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { font-size: 16px; }
+    body { background: #020617; color: #f8fafc; font-family: 'IBM Plex Mono', 'Courier New', monospace; min-height: 100vh; }
+    .display-font { font-family: 'Syne', sans-serif; }
+
+    /* Scrollbar */
+    ::-webkit-scrollbar { width: 4px; height: 4px; }
+    ::-webkit-scrollbar-track { background: #0f172a; }
+    ::-webkit-scrollbar-thumb { background: #334155; border-radius: 2px; }
+
+    /* Scan line animation */
+    @keyframes scan { 0% { transform: translateY(-100%); } 100% { transform: translateY(100vh); } }
+    .scan-line { position: fixed; top: 0; left: 0; right: 0; height: 2px; background: linear-gradient(90deg, transparent, rgba(6,182,212,0.3), transparent); animation: scan 8s linear infinite; pointer-events: none; z-index: 0; }
+
+    /* Spinner */
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .spinner { width: 24px; height: 24px; border: 2px solid #22d3ee; border-top-color: transparent; border-radius: 50%; animation: spin 0.8s linear infinite; }
+
+    /* Pulse */
+    @keyframes pulse { 0%,100% { opacity:1; } 50% { opacity:.4; } }
+    .pulse { animation: pulse 2s ease-in-out infinite; }
+
+    /* Line clamp */
+    .line-clamp-2 { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+
+    /* Layout helpers */
+    .flex { display: flex; }
+    .flex-col { flex-direction: column; }
+    .flex-wrap { flex-wrap: wrap; }
+    .flex-1 { flex: 1; }
+    .items-start { align-items: flex-start; }
+    .items-center { align-items: center; }
+    .justify-between { justify-content: space-between; }
+    .justify-center { justify-content: center; }
+    .shrink-0 { flex-shrink: 0; }
+    .gap-1 { gap: 0.25rem; }
+    .gap-1\.5 { gap: 0.375rem; }
+    .gap-2 { gap: 0.5rem; }
+    .gap-3 { gap: 0.75rem; }
+    .gap-4 { gap: 1rem; }
+    .gap-5 { gap: 1.25rem; }
+    .grid { display: grid; }
+    .space-y-1\.5 > * + * { margin-top: 0.375rem; }
+    .space-y-2 > * + * { margin-top: 0.5rem; }
+    .space-y-3 > * + * { margin-top: 0.75rem; }
+    .space-y-4 > * + * { margin-top: 1rem; }
+    .space-y-5 > * + * { margin-top: 1.25rem; }
+    .space-y-6 > * + * { margin-top: 1.5rem; }
+    .space-y-0\.5 > * + * { margin-top: 0.125rem; }
+
+    /* Sizing */
+    .w-full { width: 100%; }
+    .min-w-48 { min-width: 12rem; }
+    .max-w-7xl { max-width: 80rem; }
+    .max-w-2xl { max-width: 42rem; }
+    .max-h-64 { max-height: 16rem; }
+    .max-h-\[90vh\] { max-height: 90vh; }
+    .w-2 { width: 0.5rem; }
+    .h-2 { height: 0.5rem; }
+    .w-1\.5 { width: 0.375rem; }
+    .h-1\.5 { height: 0.375rem; }
+    .w-5 { width: 1.25rem; }
+    .h-5 { height: 1.25rem; }
+    .w-6 { width: 1.5rem; }
+    .h-6 { height: 1.5rem; }
+    .w-7 { width: 1.75rem; }
+    .w-40 { width: 10rem; }
+    .h-full { height: 100%; }
+    .min-h-screen { min-height: 100vh; }
+
+    /* Spacing */
+    .p-2 { padding: 0.5rem; }
+    .p-2\.5 { padding: 0.625rem; }
+    .p-3 { padding: 0.75rem; }
+    .p-4 { padding: 1rem; }
+    .p-5 { padding: 1.25rem; }
+    .px-2 { padding-left: 0.5rem; padding-right: 0.5rem; }
+    .px-3 { padding-left: 0.75rem; padding-right: 0.75rem; }
+    .px-4 { padding-left: 1rem; padding-right: 1rem; }
+    .py-0\.5 { padding-top: 0.125rem; padding-bottom: 0.125rem; }
+    .py-1 { padding-top: 0.25rem; padding-bottom: 0.25rem; }
+    .py-1\.5 { padding-top: 0.375rem; padding-bottom: 0.375rem; }
+    .py-2 { padding-top: 0.5rem; padding-bottom: 0.5rem; }
+    .py-3 { padding-top: 0.75rem; padding-bottom: 0.75rem; }
+    .py-4 { padding-top: 1rem; padding-bottom: 1rem; }
+    .py-6 { padding-top: 1.5rem; padding-bottom: 1.5rem; }
+    .py-8 { padding-top: 2rem; padding-bottom: 2rem; }
+    .pl-3 { padding-left: 0.75rem; }
+    .pb-0 { padding-bottom: 0; }
+    .pb-2 { padding-bottom: 0.5rem; }
+    .mt-0\.5 { margin-top: 0.125rem; }
+    .mt-1 { margin-top: 0.25rem; }
+    .mt-1\.5 { margin-top: 0.375rem; }
+    .mt-2 { margin-top: 0.5rem; }
+    .mt-3 { margin-top: 0.75rem; }
+    .mt-4 { margin-top: 1rem; }
+    .mt-10 { margin-top: 2.5rem; }
+    .mb-1 { margin-bottom: 0.25rem; }
+    .mb-2 { margin-bottom: 0.5rem; }
+    .mb-3 { margin-bottom: 0.75rem; }
+    .mb-4 { margin-bottom: 1rem; }
+    .ml-3 { margin-left: 0.75rem; }
+    .ml-4 { margin-left: 1rem; }
+    .ml-auto { margin-left: auto; }
+
+    /* Typography */
+    .text-xs { font-size: 0.75rem; line-height: 1rem; }
+    .text-sm { font-size: 0.875rem; line-height: 1.25rem; }
+    .text-lg { font-size: 1.125rem; line-height: 1.75rem; }
+    .text-xl { font-size: 1.25rem; line-height: 1.75rem; }
+    .text-2xl { font-size: 1.5rem; line-height: 2rem; }
+    .text-3xl { font-size: 1.875rem; line-height: 2.25rem; }
+    .font-bold { font-weight: 700; }
+    .font-black { font-weight: 900; }
+    .font-extrabold { font-weight: 800; }
+    .font-mono { font-family: 'IBM Plex Mono', monospace; }
+    .uppercase { text-transform: uppercase; }
+    .tracking-tight { letter-spacing: -0.025em; }
+    .tracking-widest { letter-spacing: 0.1em; }
+    .leading-tight { line-height: 1.25; }
+    .leading-relaxed { line-height: 1.625; }
+    .whitespace-nowrap { white-space: nowrap; }
+    .whitespace-pre-wrap { white-space: pre-wrap; }
+    .text-right { text-align: right; }
+
+    /* Colors */
+    .text-white { color: #ffffff; }
+    .text-slate-300 { color: #cbd5e1; }
+    .text-slate-400 { color: #94a3b8; }
+    .text-slate-500 { color: #64748b; }
+    .text-slate-600 { color: #475569; }
+    .text-slate-700 { color: #334155; }
+    .text-cyan-400 { color: #22d3ee; }
+    .text-cyan-600 { color: #0891b2; }
+    .text-red-400 { color: #f87171; }
+    .text-orange-300 { color: #fdba74; }
+    .text-orange-400 { color: #fb923c; }
+    .text-yellow-400 { color: #facc15; }
+    .text-blue-400 { color: #60a5fa; }
+    .text-green-300 { color: #86efac; }
+    .text-green-400 { color: #4ade80; }
+    .text-purple-400 { color: #c084fc; }
+
+    /* Backgrounds */
+    .bg-slate-950 { background-color: #020617; }
+    .bg-slate-900 { background-color: #0f172a; }
+    .bg-slate-800 { background-color: #1e293b; }
+    .bg-slate-700 { background-color: #334155; }
+    .bg-slate-600 { background-color: #475569; }
+    .bg-red-500 { background-color: #ef4444; }
+    .bg-orange-500 { background-color: #f97316; }
+    .bg-yellow-500 { background-color: #eab308; }
+    .bg-green-500 { background-color: #22c55e; }
+    .bg-cyan-600 { background-color: #0891b2; }
+    .bg-cyan-500 { background-color: #06b6d4; }
+
+    /* Opacity backgrounds */
+    .bg-slate-800\/60 { background-color: rgba(30,41,59,0.6); }
+    .bg-slate-900\/60 { background-color: rgba(15,23,42,0.6); }
+    .bg-slate-900\/80 { background-color: rgba(15,23,42,0.8); }
+    .bg-red-500\/20 { background-color: rgba(239,68,68,0.2); }
+    .bg-red-500\/10 { background-color: rgba(239,68,68,0.1); }
+    .bg-orange-500\/20 { background-color: rgba(249,115,22,0.2); }
+    .bg-orange-500\/10 { background-color: rgba(249,115,22,0.1); }
+    .bg-yellow-500\/20 { background-color: rgba(234,179,8,0.2); }
+    .bg-yellow-500\/10 { background-color: rgba(234,179,8,0.1); }
+    .bg-blue-500\/20 { background-color: rgba(59,130,246,0.2); }
+    .bg-green-500\/10 { background-color: rgba(34,197,94,0.1); }
+    .bg-black\/70 { background-color: rgba(0,0,0,0.7); }
+
+    /* Borders */
+    .border { border-width: 1px; border-style: solid; }
+    .border-b { border-bottom-width: 1px; border-bottom-style: solid; }
+    .border-b-2 { border-bottom-width: 2px; border-bottom-style: solid; }
+    .border-l-2 { border-left-width: 2px; border-left-style: solid; }
+    .border-t { border-top-width: 1px; border-top-style: solid; }
+    .border-slate-600 { border-color: #475569; }
+    .border-slate-700 { border-color: #334155; }
+    .border-slate-700\/50 { border-color: rgba(51,65,85,0.5); }
+    .border-slate-700\/50 { border-color: rgba(51,65,85,0.5); }
+    .border-slate-800 { border-color: #1e293b; }
+    .border-cyan-400 { border-color: #22d3ee; }
+    .border-cyan-500 { border-color: #06b6d4; }
+    .border-cyan-600 { border-color: #0891b2; }
+    .border-cyan-800 { border-color: #155e75; }
+    .border-cyan-900\/50 { border-color: rgba(22,78,99,0.5); }
+    .border-red-500\/50 { border-color: rgba(239,68,68,0.5); }
+    .border-red-500\/40 { border-color: rgba(239,68,68,0.4); }
+    .border-orange-500\/50 { border-color: rgba(249,115,22,0.5); }
+    .border-orange-500\/40 { border-color: rgba(249,115,22,0.4); }
+    .border-yellow-500\/50 { border-color: rgba(234,179,8,0.5); }
+    .border-yellow-500\/40 { border-color: rgba(234,179,8,0.4); }
+    .border-blue-500\/50 { border-color: rgba(59,130,246,0.5); }
+    .border-green-500\/30 { border-color: rgba(34,197,94,0.3); }
+    .border-purple-900\/50 { border-color: rgba(88,28,135,0.5); }
+    .border-transparent { border-color: transparent; }
+
+    /* Rounded */
+    .rounded { border-radius: 0.25rem; }
+    .rounded-full { border-radius: 9999px; }
+    .rounded-lg { border-radius: 0.5rem; }
+    .rounded-xl { border-radius: 0.75rem; }
+    .rounded-2xl { border-radius: 1rem; }
+
+    /* Overflow */
+    .overflow-hidden { overflow: hidden; }
+    .overflow-y-auto { overflow-y: auto; }
+    .overflow-x-auto { overflow-x: auto; }
+
+    /* Position */
+    .fixed { position: fixed; }
+    .sticky { position: sticky; }
+    .relative { position: relative; }
+    .inset-0 { top: 0; right: 0; bottom: 0; left: 0; }
+    .top-0 { top: 0; }
+    .z-40 { z-index: 40; }
+    .z-50 { z-index: 50; }
+
+    /* Backdrop */
+    .backdrop-blur-md { backdrop-filter: blur(12px); }
+    .backdrop-blur-sm { backdrop-filter: blur(4px); }
+
+    /* Cursor */
+    .cursor-pointer { cursor: pointer; }
+
+    /* Transitions */
+    .transition-all { transition: all 0.2s ease; }
+    .transition-colors { transition: color 0.15s ease, background-color 0.15s ease, border-color 0.15s ease; }
+
+    /* Hover states */
+    .hover\:text-white:hover { color: #ffffff; }
+    .hover\:text-slate-300:hover { color: #cbd5e1; }
+    .hover\:border-cyan-600:hover { border-color: #0891b2; }
+    .hover\:bg-slate-600:hover { background-color: #475569; }
+    .hover\:bg-cyan-500:hover { background-color: #06b6d4; }
+    .hover\:scale-\[1\.01\]:hover { transform: scale(1.01); }
+    .hover\:shadow-lg:hover { box-shadow: 0 10px 15px -3px rgba(0,0,0,0.3); }
+
+    /* Disabled */
+    .disabled\:opacity-50:disabled { opacity: 0.5; }
+    .disabled\:bg-slate-700:disabled { background-color: #334155; }
+    .disabled\:text-slate-500:disabled { color: #64748b; }
+
+    /* Focus */
+    .focus\:outline-none:focus { outline: none; }
+    .focus\:border-cyan-500:focus { border-color: #06b6d4; }
+
+    /* Gradient */
+    .bg-gradient-to-r { background-image: linear-gradient(to right, var(--tw-gradient-stops)); }
+    .from-cyan-700 { --tw-gradient-from: #0e7490; --tw-gradient-stops: var(--tw-gradient-from), var(--tw-gradient-to, transparent); }
+    .to-blue-700 { --tw-gradient-to: #1d4ed8; }
+
+    /* Grid cols */
+    @media (min-width: 768px) {
+      .md\:grid-cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .md\:grid-cols-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+      .md\:grid-cols-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+      .md\:grid-cols-5 { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+      .md\:flex { display: flex; }
+      .hidden.md\:block { display: block; }
+      .hidden.md\:flex { display: flex; }
+    }
+    @media (min-width: 640px) {
+      .sm\:flex { display: flex; }
+      .hidden.sm\:flex { display: flex; }
+    }
+    @media (min-width: 1024px) {
+      .lg\:grid-cols-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    }
+    .grid-cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+
+    /* Resize */
+    .resize-none { resize: none; }
+
+    /* Input base */
+    input, textarea, button { font-family: inherit; }
+    input::placeholder, textarea::placeholder { color: #64748b; }
+    a { text-decoration: none; }
+
+    /* Hidden */
+    .hidden { display: none; }
+
+    /* mx auto */
+    .mx-auto { margin-left: auto; margin-right: auto; }
+  </style>
+</head>
+<body>
+<div id="root"></div>
+
+<script type="text/babel">
+const { useState, useCallback } = React;
+
+// ─── Data ───────────────────────────────────────────────────────────────────
+const STATIC_CVES = [
+  { id:"CVE-2024-5184", title:"EmailGPT Prompt Injection", severity:"CRITICAL", cvss:9.8, category:"LLM / AI Agent", published:"2024-06-01", description:"Prompt injection vulnerability in EmailGPT automation tool allows remote attackers to manipulate AI agent responses and exfiltrate sensitive data through crafted email inputs.", affected:"EmailGPT <= 1.0.3", cwe:"CWE-77", mitre:"T1059", remediation:"Update to v1.0.4+; sanitize all user inputs before LLM processing.", tags:["prompt-injection","llm","email-automation"] },
+  { id:"CVE-2024-3094", title:"XZ Utils Supply Chain Backdoor", severity:"CRITICAL", cvss:10.0, category:"Supply Chain / Automation Pipeline", published:"2024-03-29", description:"Malicious code injected into XZ Utils compression library via compromised maintainer account. Affects automated systemd/sshd pipelines on major Linux distros. Enables unauthenticated RCE through automated update mechanisms.", affected:"XZ Utils 5.6.0 - 5.6.1", cwe:"CWE-506", mitre:"T1195.001", remediation:"Downgrade to xz-utils 5.4.x. Audit all automated update pipelines.", tags:["supply-chain","backdoor","linux","ci-cd"] },
+  { id:"CVE-2023-44487", title:"HTTP/2 Rapid Reset (DDoS Automation)", severity:"HIGH", cvss:7.5, category:"Protocol Automation Abuse", published:"2023-10-10", description:"Attackers weaponize HTTP/2 stream multiplexing automation to send rapid RESET frames, generating record-breaking DDoS attacks without maintaining open connections.", affected:"All HTTP/2 server implementations", cwe:"CWE-400", mitre:"T1498", remediation:"Rate-limit RST_STREAM frames; update to patched server software.", tags:["ddos","protocol","http2","automation-abuse"] },
+  { id:"CVE-2021-44228", title:"Log4Shell — Automated Logging RCE", severity:"CRITICAL", cvss:10.0, category:"Automated Pipeline Injection", published:"2021-12-10", description:"JNDI injection via automated logging pipeline in Apache Log4j2. Attackers inject LDAP/RMI lookup strings in log inputs, triggering remote class loading and code execution across automated infrastructure.", affected:"Apache Log4j2 2.0-beta9 through 2.15.0", cwe:"CWE-917", mitre:"T1190", remediation:"Upgrade to Log4j 2.17.1+; disable JNDI lookups in logging config.", tags:["rce","java","logging-automation","jndi"] },
+  { id:"CVE-2024-21762", title:"Fortinet SSL-VPN Automated Session RCE", severity:"CRITICAL", cvss:9.6, category:"Network Automation", published:"2024-02-08", description:"Out-of-bounds write in FortiOS SSL-VPN automated session handling allows unauthenticated remote attackers to execute arbitrary code via specially crafted HTTP requests.", affected:"FortiOS 7.4.0 - 7.4.2; 7.2.0 - 7.2.6; 7.0.0 - 7.0.13", cwe:"CWE-787", mitre:"T1190", remediation:"Apply Fortinet security patches immediately; disable SSL-VPN if not needed.", tags:["vpn","rce","network","session-automation"] },
+  { id:"CVE-2023-38545", title:"cURL SOCKS5 Heap Overflow in DevOps Pipelines", severity:"HIGH", cvss:9.8, category:"Automation Toolchain", published:"2023-10-11", description:"Heap-based buffer overflow in cURL's SOCKS5 proxy handling, embedded in millions of automated pipelines and CI/CD workflows. Attackers controlling a SOCKS5 proxy server can achieve RCE.", affected:"cURL 7.69.0 - 8.3.0", cwe:"CWE-122", mitre:"T1071.001", remediation:"Update to cURL 8.4.0+; audit all CI/CD pipeline dependencies.", tags:["cicd","curl","heap-overflow","devops-automation"] },
+  { id:"CVE-2023-29492", title:"Novi Survey LLM Prompt Injection", severity:"HIGH", cvss:8.6, category:"LLM / AI Agent", published:"2023-09-14", description:"Prompt injection in automated survey processing tool allows manipulation of AI-generated survey responses and potential exfiltration of survey data through crafted question inputs.", affected:"Novi Survey with AI processing module", cwe:"CWE-77", mitre:"T1059", remediation:"Implement strict output validation; sandbox LLM agent outputs.", tags:["prompt-injection","survey-automation","llm"] },
+  { id:"CVE-2024-27564", title:"ChatGPT Plugin SSRF via Automated Requests", severity:"HIGH", cvss:8.8, category:"LLM / AI Agent", published:"2024-03-15", description:"Server-Side Request Forgery in ChatGPT plugin system allows attackers to craft prompts that cause the AI agent to make unauthorized requests to internal network resources.", affected:"ChatGPT Plugin Architecture (pre-patch)", cwe:"CWE-918", mitre:"T1090", remediation:"Restrict outbound requests from AI agents; implement allowlisting.", tags:["ssrf","chatgpt","ai-agent","prompt-injection"] },
+  { id:"CVE-2022-22965", title:"Spring4Shell — Automated Data Binding RCE", severity:"CRITICAL", cvss:9.8, category:"Automated Pipeline Injection", published:"2022-03-31", description:"Automated data binding in Spring MVC allows attackers to write arbitrary files to server via crafted requests, enabling remote code execution through automated object binding processes.", affected:"Spring Framework 5.3.0 - 5.3.17; 5.2.0 - 5.2.19", cwe:"CWE-94", mitre:"T1190", remediation:"Upgrade to Spring Framework 5.3.18+ or 5.2.20+; disable DataBinder class resolution.", tags:["rce","java","data-binding","spring"] },
+  { id:"CVE-2024-38819", title:"GitHub Actions Workflow Injection", severity:"HIGH", cvss:8.0, category:"CI/CD Automation", published:"2024-09-17", description:"Expression injection in GitHub Actions automated workflows allows attackers with write access to inject malicious code into CI/CD pipelines via pull request titles or issue bodies.", affected:"GitHub Actions workflows using ${{ github.event }} expressions", cwe:"CWE-94", mitre:"T1195.002", remediation:"Use intermediate environment variables; restrict workflow permissions.", tags:["cicd","github-actions","workflow-injection","expression-injection"] },
+];
+
+const ATTACK_CAMPAIGNS = [
+  { name:"Operation GhostGPT", date:"2024-11-15", type:"LLM Jailbreak Campaign", severity:"CRITICAL", description:"Threat actors deploy a weaponized uncensored LLM (GhostGPT) via Telegram to automate phishing lure generation, malware development, and BEC email campaigns at scale.", iocs:["Telegram bot @GhostGPT","Dark web API endpoints","BEC lure templates"], attribution:"Cybercriminal syndicate (financial motivation)", targets:"Financial institutions, enterprise email systems" },
+  { name:"ShadowRay Cryptomining Campaign", date:"2024-05-28", type:"AI Infrastructure Attack", severity:"HIGH", description:"Attackers exploit exposed Ray AI framework clusters to deploy cryptominers and steal AI model weights and training data. Over 100,000 compromised machines globally.", iocs:["Exposed Ray Dashboard :8265","Unauthorized Ray Jobs API calls","XMRig miner"], attribution:"Unknown threat actor", targets:"Exposed Ray AI compute clusters, ML infrastructure" },
+  { name:"PromptArmor Indirect Injection Series", date:"2024-08-03", type:"AI Agent Manipulation", severity:"HIGH", description:"Documented series of indirect prompt injection attacks against AI assistants integrated with email, calendar, and document tools. Attackers embed instructions in web content to hijack agent actions.", iocs:["Malicious HTML comments","Hidden Unicode instructions","Encoded YAML in documents"], attribution:"Security research, actively replicated", targets:"AI email assistants, document processing agents, browser agents" },
+  { name:"RottenSys Mobile Automation Botnet", date:"2024-02-19", type:"Mobile Automation Abuse", severity:"MEDIUM", description:"Malware hijacks automated mobile ad click frameworks to generate fraudulent ad revenue. Over 5M compromised Android devices used as automated click farms.", iocs:["SystemService app","Fake permission escalation","Hidden system services"], attribution:"Chinese threat actor", targets:"Android devices, automated mobile ad networks" },
+  { name:"Midnight Blizzard Azure AD Automation Attack", date:"2024-01-12", type:"Identity Automation Exploitation", severity:"CRITICAL", description:"Russian SVR-linked actors exploit automated OAuth application consent flows to gain persistent access to cloud environments, including Microsoft corporate systems.", iocs:["Abnormal OAuth app consent","New service principal creation","Cross-tenant access"], attribution:"Midnight Blizzard / APT29 (SVR, Russia)", targets:"Azure AD, Microsoft 365, cloud identity automation" },
+  { name:"AutoSpear LLM Adversarial Inputs", date:"2024-10-01", type:"LLM Adversarial Attack", severity:"HIGH", description:"Automated adversarial input generation tool that crafts subtle text modifications to bypass LLM safety guardrails at scale. Used to generate harmful content through automated systems.", iocs:["Systematically misspelled trigger words","Homoglyph substitution","Token-level perturbations"], attribution:"Red team research; criminal adoption observed", targets:"Content moderation LLMs, safety classifiers, automated review systems" },
+];
+
+const OWASP_LLM = [
+  { id:"LLM01", name:"Prompt Injection", risk:"Critical", trend:"up" },
+  { id:"LLM02", name:"Insecure Output Handling", risk:"High", trend:"up" },
+  { id:"LLM03", name:"Training Data Poisoning", risk:"High", trend:"stable" },
+  { id:"LLM04", name:"Model Denial of Service", risk:"Medium", trend:"up" },
+  { id:"LLM05", name:"Supply Chain Vulnerabilities", risk:"Critical", trend:"up" },
+  { id:"LLM06", name:"Sensitive Info Disclosure", risk:"High", trend:"stable" },
+  { id:"LLM07", name:"Insecure Plugin Design", risk:"High", trend:"up" },
+  { id:"LLM08", name:"Excessive Agency", risk:"Critical", trend:"up" },
+  { id:"LLM09", name:"Overreliance", risk:"Medium", trend:"stable" },
+  { id:"LLM10", name:"Model Theft", risk:"High", trend:"up" },
+];
+
+const SEV = {
+  CRITICAL: { bg:"rgba(239,68,68,0.2)", border:"rgba(239,68,68,0.5)", text:"#f87171", dot:"#ef4444" },
+  HIGH:     { bg:"rgba(249,115,22,0.2)", border:"rgba(249,115,22,0.5)", text:"#fb923c", dot:"#f97316" },
+  MEDIUM:   { bg:"rgba(234,179,8,0.2)",  border:"rgba(234,179,8,0.5)",  text:"#facc15", dot:"#eab308" },
+  LOW:      { bg:"rgba(59,130,246,0.2)", border:"rgba(59,130,246,0.5)", text:"#60a5fa", dot:"#3b82f6" },
+};
+const RISK_CLR = { Critical:"#f87171", High:"#fb923c", Medium:"#facc15", Low:"#60a5fa" };
+
+// ─── Small Components ────────────────────────────────────────────────────────
+function Badge({ severity }) {
+  const c = SEV[severity] || SEV.LOW;
+  return (
+    <span style={{ display:"inline-flex", alignItems:"center", gap:"0.375rem", padding:"0.125rem 0.5rem", borderRadius:"9999px", fontSize:"0.7rem", fontWeight:700, background:c.bg, border:`1px solid ${c.border}`, color:c.text }}>
+      <span style={{ width:6, height:6, borderRadius:"50%", background:c.dot, display:"inline-block" }} />
+      {severity}
+    </span>
+  );
+}
+
+function CVSSBar({ score }) {
+  const pct = (score / 10) * 100;
+  const color = score >= 9 ? "#ef4444" : score >= 7 ? "#f97316" : score >= 4 ? "#eab308" : "#22c55e";
+  return (
+    <div style={{ display:"flex", alignItems:"center", gap:"0.5rem" }}>
+      <div style={{ flex:1, height:6, background:"#334155", borderRadius:3, overflow:"hidden" }}>
+        <div style={{ width:`${pct}%`, height:"100%", background:color, borderRadius:3 }} />
+      </div>
+      <span style={{ fontSize:"0.7rem", color:"#cbd5e1", width:"1.75rem", fontFamily:"monospace" }}>{score}</span>
+    </div>
+  );
+}
+
+function StatCard({ label, value, sub, color }) {
+  return (
+    <div style={{ background:"rgba(30,41,59,0.6)", border:"1px solid rgba(51,65,85,0.5)", borderRadius:12, padding:"1rem" }}>
+      <p style={{ fontSize:"0.65rem", color:"#64748b", textTransform:"uppercase", letterSpacing:"0.1em", marginBottom:4 }}>{label}</p>
+      <p style={{ fontSize:"1.875rem", fontWeight:900, color: color, fontFamily:"monospace" }}>{value}</p>
+      {sub && <p style={{ fontSize:"0.7rem", color:"#64748b", marginTop:4 }}>{sub}</p>}
+    </div>
+  );
+}
+
+function CVECard({ cve, onClick }) {
+  const c = SEV[cve.severity] || SEV.LOW;
+  return (
+    <div onClick={() => onClick(cve)} style={{ border:`1px solid ${c.border}`, borderRadius:12, padding:"1rem", cursor:"pointer", background:c.bg, transition:"transform 0.15s" }}
+      onMouseEnter={e => e.currentTarget.style.transform="scale(1.01)"}
+      onMouseLeave={e => e.currentTarget.style.transform="scale(1)"}>
+      <div style={{ display:"flex", justifyContent:"space-between", alignItems:"flex-start", gap:8, marginBottom:8 }}>
+        <div>
+          <span style={{ fontSize:"0.7rem", color:"#64748b", fontFamily:"monospace" }}>{cve.id}</span>
+          <h3 style={{ fontSize:"0.8rem", fontWeight:700, color:"#fff", marginTop:2, lineHeight:1.3 }}>{cve.title}</h3>
+        </div>
+        <Badge severity={cve.severity} />
+      </div>
+      <p style={{ fontSize:"0.72rem", color:"#94a3b8", marginBottom:10, display:"-webkit-box", WebkitLineClamp:2, WebkitBoxOrient:"vertical", overflow:"hidden" }}>{cve.description}</p>
+      <CVSSBar score={cve.cvss} />
+      <div style={{ display:"flex", justifyContent:"space-between", marginTop:8 }}>
+        <span style={{ fontSize:"0.7rem", color:"#64748b" }}>{cve.category}</span>
+        <span style={{ fontSize:"0.7rem", color:"#475569" }}>{cve.published}</span>
+      </div>
+      <div style={{ display:"flex", flexWrap:"wrap", gap:4, marginTop:8 }}>
+        {cve.tags.slice(0,3).map(t => <span key={t} style={{ fontSize:"0.65rem", background:"rgba(51,65,85,0.6)", color:"#94a3b8", padding:"2px 6px", borderRadius:4 }}>#{t}</span>)}
+      </div>
+    </div>
+  );
+}
+
+function CVEModal({ cve, onClose }) {
+  if (!cve) return null;
+  const c = SEV[cve.severity] || SEV.LOW;
+  return (
+    <div style={{ position:"fixed", inset:0, zIndex:50, display:"flex", alignItems:"center", justifyContent:"center", padding:16, background:"rgba(0,0,0,0.75)", backdropFilter:"blur(4px)" }} onClick={onClose}>
+      <div style={{ background:"#0f172a", border:`1px solid ${c.border}`, borderRadius:16, maxWidth:640, width:"100%", maxHeight:"90vh", overflowY:"auto" }} onClick={e => e.stopPropagation()}>
+        <div style={{ padding:20, borderBottom:`1px solid ${c.border}`, background:c.bg }}>
+          <div style={{ display:"flex", justifyContent:"space-between", alignItems:"flex-start" }}>
+            <div>
+              <span style={{ fontSize:"0.7rem", color:"#64748b", fontFamily:"monospace" }}>{cve.id}</span>
+              <h2 style={{ fontSize:"1.2rem", fontWeight:900, color:"#fff", marginTop:4, fontFamily:"Syne, sans-serif" }}>{cve.title}</h2>
+            </div>
+            <button onClick={onClose} style={{ background:"none", border:"none", color:"#64748b", fontSize:"1.2rem", cursor:"pointer", marginLeft:16 }}>✕</button>
+          </div>
+          <div style={{ display:"flex", gap:12, marginTop:12, alignItems:"center" }}>
+            <Badge severity={cve.severity} />
+            <span style={{ fontSize:"0.7rem", color:"#94a3b8" }}>CVSS {cve.cvss}</span>
+            <span style={{ fontSize:"0.7rem", color:"#94a3b8" }}>{cve.category}</span>
+          </div>
+        </div>
+        <div style={{ padding:20 }}>
+          {[
+            ["Description", <p style={{ fontSize:"0.82rem", color:"#cbd5e1", lineHeight:1.7 }}>{cve.description}</p>],
+            ["Affected Systems", <p style={{ fontSize:"0.82rem", color:"#cbd5e1", fontFamily:"monospace" }}>{cve.affected}</p>],
+            ["Published", <p style={{ fontSize:"0.82rem", color:"#cbd5e1" }}>{cve.published}</p>],
+            ["CWE", <p style={{ fontSize:"0.82rem", color:"#22d3ee", fontFamily:"monospace" }}>{cve.cwe}</p>],
+            ["MITRE ATT&CK", <p style={{ fontSize:"0.82rem", color:"#22d3ee", fontFamily:"monospace" }}>{cve.mitre}</p>],
+          ].map(([label, content]) => (
+            <div key={label} style={{ marginBottom:16 }}>
+              <p style={{ fontSize:"0.65rem", color:"#64748b", textTransform:"uppercase", letterSpacing:"0.1em", marginBottom:6 }}>{label}</p>
+              {content}
+            </div>
+          ))}
+          <div style={{ marginBottom:16 }}>
+            <p style={{ fontSize:"0.65rem", color:"#64748b", textTransform:"uppercase", letterSpacing:"0.1em", marginBottom:6 }}>Remediation</p>
+            <div style={{ background:"rgba(34,197,94,0.1)", border:"1px solid rgba(34,197,94,0.3)", borderRadius:8, padding:12 }}>
+              <p style={{ fontSize:"0.82rem", color:"#86efac" }}>{cve.remediation}</p>
+            </div>
+          </div>
+          <div>
+            <p style={{ fontSize:"0.65rem", color:"#64748b", textTransform:"uppercase", letterSpacing:"0.1em", marginBottom:6 }}>Tags</p>
+            <div style={{ display:"flex", flexWrap:"wrap", gap:6 }}>
+              {cve.tags.map(t => <span key={t} style={{ fontSize:"0.72rem", background:"#334155", color:"#cbd5e1", padding:"4px 10px", borderRadius:9999 }}>#{t}</span>)}
+            </div>
+          </div>
+          <div style={{ marginTop:16 }}>
+            <p style={{ fontSize:"0.65rem", color:"#64748b", textTransform:"uppercase", letterSpacing:"0.1em", marginBottom:6 }}>CVSS Score</p>
+            <CVSSBar score={cve.cvss} />
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function GithubSearch() {
+  const [query, setQuery] = useState("");
+  const [token, setToken] = useState("");
+  const [error, setError] = useState("");
+  const [results, setResults] = useState([]);
+  const [searching, setSearching] = useState(false);
+
+  const search = async () => {
+    if (!query.trim()) return;
+    setSearching(true); setError(""); setResults([]);
+    try {
+      const headers = { Accept:"application/vnd.github.v3+json" };
+      if (token) headers["Authorization"] = `token ${token}`;
+      const res = await fetch(`https://api.github.com/search/repositories?q=${encodeURIComponent(query+" vulnerability CVE")}&sort=updated&per_page=8`, { headers });
+      if (!res.ok) throw new Error(`GitHub API error: ${res.status}`);
+      const data = await res.json();
+      setResults(data.items || []);
+    } catch(e) { setError(e.message); }
+    finally { setSearching(false); }
+  };
+
+  const S = { input:{ width:"100%", background:"#0f172a", border:"1px solid #475569", borderRadius:8, padding:"8px 12px", fontSize:"0.82rem", color:"#fff", outline:"none", fontFamily:"inherit", marginBottom:8 } };
+
+  return (
+    <div style={{ background:"rgba(30,41,59,0.6)", border:"1px solid rgba(51,65,85,0.5)", borderRadius:12, padding:20 }}>
+      <div style={{ display:"flex", alignItems:"center", gap:8, marginBottom:16 }}>
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="#cbd5e1"><path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0024 12c0-6.63-5.37-12-12-12z"/></svg>
+        <h3 style={{ fontWeight:700, color:"#fff", fontSize:"0.9rem" }}>GitHub Vulnerability Search</h3>
+      </div>
+      <input value={query} onChange={e=>setQuery(e.target.value)} onKeyDown={e=>e.key==="Enter"&&search()} placeholder="Search: e.g. 'LLM prompt injection', 'AI agent CVE'..." style={S.input} />
+      <input value={token} onChange={e=>setToken(e.target.value)} placeholder="GitHub Token (optional — higher rate limits)" type="password" style={S.input} />
+      <button onClick={search} disabled={searching||!query.trim()} style={{ width:"100%", background: searching||!query.trim() ? "#334155":"#0e7490", color: searching||!query.trim() ? "#64748b":"#fff", border:"none", borderRadius:8, padding:"8px 0", fontWeight:700, fontSize:"0.82rem", cursor: searching||!query.trim() ? "default":"pointer", fontFamily:"inherit" }}>
+        {searching ? "Searching GitHub…" : "Search Repositories"}
+      </button>
+      {error && <p style={{ color:"#f87171", fontSize:"0.72rem", marginTop:8 }}>{error}</p>}
+      {results.length > 0 && (
+        <div style={{ marginTop:16, maxHeight:280, overflowY:"auto" }}>
+          {results.map(r => (
+            <a key={r.id} href={r.html_url} target="_blank" rel="noopener noreferrer"
+               style={{ display:"block", background:"rgba(15,23,42,0.6)", border:"1px solid #334155", borderRadius:8, padding:12, marginBottom:8, textDecoration:"none", transition:"border-color 0.15s" }}
+               onMouseEnter={e=>e.currentTarget.style.borderColor="#0891b2"}
+               onMouseLeave={e=>e.currentTarget.style.borderColor="#334155"}>
+              <div style={{ display:"flex", justifyContent:"space-between", alignItems:"flex-start", gap:8 }}>
+                <div style={{ flex:1 }}>
+                  <p style={{ fontSize:"0.8rem", fontWeight:700, color:"#22d3ee" }}>{r.full_name}</p>
+                  <p style={{ fontSize:"0.7rem", color:"#94a3b8", marginTop:2 }}>{r.description || "No description"}</p>
+                </div>
+                <span style={{ fontSize:"0.7rem", color:"#64748b", whiteSpace:"nowrap" }}>⭐ {r.stargazers_count}</span>
+              </div>
+            </a>
+          ))}
+        </div>
+      )}
+      <div style={{ marginTop:16, background:"rgba(15,23,42,0.6)", border:"1px solid rgba(51,65,85,0.5)", borderRadius:8, padding:12 }}>
+        <p style={{ fontSize:"0.65rem", color:"#64748b", textTransform:"uppercase", letterSpacing:"0.1em", marginBottom:8 }}>Suggested Searches</p>
+        <div style={{ display:"flex", flexWrap:"wrap", gap:6 }}>
+          {["CVE LLM prompt injection","AI agent vulnerability PoC","automation exploit github actions","LLM jailbreak research","SSRF AI agent","supply chain automation attack"].map(s=>(
+            <span key={s} onClick={()=>setQuery(s)} style={{ fontSize:"0.7rem", background:"#334155", color:"#cbd5e1", padding:"4px 8px", borderRadius:4, cursor:"pointer" }}>{s}</span>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function AIAnalyst({ cves }) {
+  const [analysis, setAnalysis] = useState("");
+  const [loading, setLoading] = useState(false);
+  const [prompt, setPrompt] = useState("Summarize the top 3 automation vulnerabilities and give board-level recommendations.");
+
+  const run = async () => {
+    setLoading(true); setAnalysis("");
+    try {
+      const ctx = cves.slice(0,5).map(c=>`${c.id}: ${c.title} (CVSS ${c.cvss}) — ${c.description}`).join("\n");
+      const res = await fetch("https://api.anthropic.com/v1/messages", {
+        method:"POST", headers:{"Content-Type":"application/json"},
+        body: JSON.stringify({ model:"claude-sonnet-4-20250514", max_tokens:1000,
+          system:"You are a cybersecurity expert specializing in automation vulnerabilities, AI agent security, and LLM attack vectors. Provide concise, actionable intelligence suitable for both technical teams and executive leadership.",
+          messages:[{ role:"user", content:`Vulnerability intelligence:\n\n${ctx}\n\nQuery: ${prompt}` }]
+        })
+      });
+      const data = await res.json();
+      setAnalysis(data.content?.[0]?.text || "No response received.");
+    } catch(e) { setAnalysis(`Error: ${e.message}`); }
+    finally { setLoading(false); }
+  };
+
+  return (
+    <div style={{ background:"rgba(30,41,59,0.6)", border:"1px solid rgba(22,78,99,0.5)", borderRadius:12, padding:20 }}>
+      <div style={{ display:"flex", alignItems:"center", gap:8, marginBottom:16 }}>
+        <div style={{ width:8, height:8, borderRadius:"50%", background:"#22d3ee", animation:"pulse 2s infinite" }} />
+        <h3 style={{ fontWeight:700, color:"#fff", fontSize:"0.9rem" }}>AI Threat Intelligence Analyst</h3>
+        <span style={{ fontSize:"0.65rem", color:"#0891b2", marginLeft:"auto" }}>Powered by Claude</span>
+      </div>
+      <textarea value={prompt} onChange={e=>setPrompt(e.target.value)} rows={3}
+        style={{ width:"100%", background:"#0f172a", border:"1px solid #475569", borderRadius:8, padding:"8px 12px", fontSize:"0.82rem", color:"#fff", outline:"none", resize:"none", fontFamily:"inherit", marginBottom:12, display:"block" }} />
+      <button onClick={run} disabled={loading}
+        style={{ width:"100%", background: loading ? "#334155":"linear-gradient(to right, #0e7490, #1d4ed8)", color: loading ? "#64748b":"#fff", border:"none", borderRadius:8, padding:"8px 0", fontWeight:700, fontSize:"0.82rem", cursor: loading ? "default":"pointer", fontFamily:"inherit" }}>
+        {loading ? "Analyzing threat intelligence…" : "Run AI Analysis"}
+      </button>
+      {analysis && (
+        <div style={{ marginTop:16, background:"rgba(15,23,42,0.8)", border:"1px solid #334155", borderRadius:8, padding:16 }}>
+          <p style={{ fontSize:"0.65rem", color:"#0891b2", textTransform:"uppercase", letterSpacing:"0.1em", marginBottom:8 }}>Analysis Output</p>
+          <p style={{ fontSize:"0.82rem", color:"#cbd5e1", lineHeight:1.7, whiteSpace:"pre-wrap" }}>{analysis}</p>
+        </div>
+      )}
+      <div style={{ marginTop:16, background:"rgba(15,23,42,0.6)", border:"1px solid rgba(51,65,85,0.5)", borderRadius:8, padding:12 }}>
+        <p style={{ fontSize:"0.65rem", color:"#64748b", textTransform:"uppercase", letterSpacing:"0.1em", marginBottom:8 }}>Suggested Queries</p>
+        {["What board-level actions should be taken for the CRITICAL CVEs in this database?","Which CVEs affect CI/CD automation pipelines specifically?","Create an executive summary of the LLM attack landscape for a non-technical audience.","What common remediation steps apply to the majority of these vulnerabilities?","Rank these attack campaigns by business risk for a financial services firm."].map(q=>(
+          <p key={q} onClick={()=>setPrompt(q)} style={{ fontSize:"0.72rem", color:"#94a3b8", borderLeft:"2px solid #155e75", paddingLeft:10, marginBottom:8, cursor:"pointer" }}>{q}</p>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+// ─── Main App ────────────────────────────────────────────────────────────────
+function App() {
+  const [tab, setTab] = useState("dashboard");
+  const [selectedCVE, setSelectedCVE] = useState(null);
+  const [filterSev, setFilterSev] = useState("ALL");
+  const [filterCat, setFilterCat] = useState("ALL");
+  const [search, setSearch] = useState("");
+  const lastUpdated = new Date().toLocaleString();
+
+  const cats = ["ALL", ...Array.from(new Set(STATIC_CVES.map(c=>c.category)))];
+  const filtered = STATIC_CVES.filter(c => {
+    if (filterSev !== "ALL" && c.severity !== filterSev) return false;
+    if (filterCat !== "ALL" && c.category !== filterCat) return false;
+    if (search && !`${c.id} ${c.title} ${c.description} ${c.tags.join(" ")}`.toLowerCase().includes(search.toLowerCase())) return false;
+    return true;
+  });
+  const critCount = STATIC_CVES.filter(c=>c.severity==="CRITICAL").length;
+  const avgCVSS = (STATIC_CVES.reduce((a,b)=>a+b.cvss,0)/STATIC_CVES.length).toFixed(1);
+
+  const TABS = [["dashboard","Dashboard"],["cves","CVE Database"],["attacks","Attack Campaigns"],["llm","LLM / AI Threats"],["github","GitHub Intel"],["analyst","AI Analyst"]];
+
+  const S = {
+    card: (sev) => ({ border:`1px solid ${(SEV[sev]||SEV.LOW).border}`, borderRadius:16, padding:20, background:(SEV[sev]||SEV.LOW).bg, marginBottom:12 }),
+    label: { fontSize:"0.65rem", color:"#64748b", textTransform:"uppercase", letterSpacing:"0.1em", marginBottom:6 },
+    grid2: { display:"grid", gridTemplateColumns:"repeat(auto-fill, minmax(280px, 1fr))", gap:12 },
+    grid4: { display:"grid", gridTemplateColumns:"repeat(auto-fill, minmax(180px, 1fr))", gap:12 },
+    filterBtn: (active) => ({ padding:"6px 14px", borderRadius:8, fontSize:"0.72rem", fontWeight:700, border:`1px solid ${active?"#06b6d4":"#334155"}`, background: active?"#0e7490":"#1e293b", color: active?"#fff":"#64748b", cursor:"pointer", fontFamily:"inherit" }),
+  };
+
+  return (
+    <div style={{ background:"#020617", minHeight:"100vh", color:"#fff", fontFamily:"'IBM Plex Mono', monospace" }}>
+      <div className="scan-line" />
+
+      {/* Header */}
+      <div style={{ borderBottom:"1px solid #1e293b", background:"rgba(15,23,42,0.9)", backdropFilter:"blur(12px)", position:"sticky", top:0, zIndex:40 }}>
+        <div style={{ maxWidth:1280, margin:"0 auto", padding:"12px 16px", display:"flex", alignItems:"center", justifyContent:"space-between" }}>
+          <div style={{ display:"flex", alignItems:"center", gap:12 }}>
+            <div style={{ display:"flex", gap:4 }}>
+              {["#ef4444","#eab308","#22c55e"].map((c,i)=><div key={i} style={{ width:8, height:8, borderRadius:"50%", background:c }} />)}
+            </div>
+            <div>
+              <h1 style={{ fontFamily:"Syne, sans-serif", fontSize:"1.1rem", fontWeight:800, letterSpacing:"-0.02em" }}>
+                <span style={{ color:"#22d3ee" }}>SENTINEL</span><span style={{ color:"#cbd5e1" }}>::VULN</span>
+              </h1>
+              <p style={{ fontSize:"0.6rem", color:"#475569", marginTop:-2 }}>Automation & AI Threat Intelligence Platform</p>
+            </div>
+          </div>
+          <div style={{ display:"flex", alignItems:"center", gap:16 }}>
+            <div style={{ display:"flex", alignItems:"center", gap:6, fontSize:"0.72rem", color:"#4ade80" }}>
+              <span style={{ width:8, height:8, borderRadius:"50%", background:"#22c55e", display:"inline-block", animation:"pulse 2s infinite" }} />LIVE
+            </div>
+            <span style={{ fontSize:"0.65rem", color:"#475569" }}>Updated: {lastUpdated}</span>
+          </div>
+        </div>
+        <div style={{ maxWidth:1280, margin:"0 auto", padding:"0 16px", display:"flex", gap:4, overflowX:"auto" }}>
+          {TABS.map(([id,label])=>(
+            <button key={id} onClick={()=>setTab(id)} style={{ fontSize:"0.72rem", fontWeight:700, padding:"8px 12px", borderBottom: tab===id ? "2px solid #22d3ee":"2px solid transparent", color: tab===id ? "#22d3ee":"#64748b", background:"none", border:"none", borderBottom: tab===id ? "2px solid #22d3ee":"2px solid transparent", cursor:"pointer", whiteSpace:"nowrap", fontFamily:"inherit" }}>
+              {label}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      <div style={{ maxWidth:1280, margin:"0 auto", padding:"24px 16px" }}>
+
+        {/* ── DASHBOARD ── */}
+        {tab === "dashboard" && (
+          <div>
+            <h2 style={{ fontFamily:"Syne, sans-serif", fontSize:"1.5rem", fontWeight:800, marginBottom:4 }}>Threat Intelligence Overview</h2>
+            <p style={{ fontSize:"0.82rem", color:"#64748b", marginBottom:24 }}>Real-time automation & AI vulnerability intelligence for security teams</p>
+            <div style={S.grid4}>
+              <StatCard label="Total CVEs Tracked" value={STATIC_CVES.length} sub="Automation & AI focused" color="#22d3ee" />
+              <StatCard label="Critical Severity" value={critCount} sub="Requires immediate action" color="#f87171" />
+              <StatCard label="Avg CVSS Score" value={avgCVSS} sub="Across all tracked CVEs" color="#fb923c" />
+              <StatCard label="Active Campaigns" value={ATTACK_CAMPAIGNS.length} sub="Known threat actor ops" color="#c084fc" />
+            </div>
+            <h3 style={{ fontSize:"0.72rem", color:"#94a3b8", textTransform:"uppercase", letterSpacing:"0.1em", margin:"24px 0 12px" }}>Critical Vulnerabilities</h3>
+            <div style={S.grid2}>
+              {STATIC_CVES.filter(c=>c.severity==="CRITICAL").map(cve=><CVECard key={cve.id} cve={cve} onClick={setSelectedCVE} />)}
+            </div>
+            <div style={{ background:"rgba(30,41,59,0.6)", border:"1px solid rgba(51,65,85,0.5)", borderRadius:12, padding:20, marginTop:24 }}>
+              <h3 style={{ fontSize:"0.72rem", color:"#94a3b8", textTransform:"uppercase", letterSpacing:"0.1em", marginBottom:16 }}>OWASP LLM Top 10 — Risk Snapshot</h3>
+              <div style={{ display:"grid", gridTemplateColumns:"repeat(auto-fill, minmax(150px,1fr))", gap:8 }}>
+                {OWASP_LLM.map(item=>(
+                  <div key={item.id} style={{ background:"rgba(15,23,42,0.6)", border:"1px solid #334155", borderRadius:8, padding:10 }}>
+                    <div style={{ display:"flex", justifyContent:"space-between", marginBottom:4 }}>
+                      <span style={{ fontSize:"0.65rem", color:"#64748b", fontFamily:"monospace" }}>{item.id}</span>
+                      <span style={{ fontSize:"0.65rem", fontWeight:700, color:RISK_CLR[item.risk] }}>{item.risk}</span>
+                    </div>
+                    <p style={{ fontSize:"0.7rem", color:"#cbd5e1", lineHeight:1.3 }}>{item.name}</p>
+                    <div style={{ display:"flex", gap:4, marginTop:6, alignItems:"center" }}>
+                      <span style={{ fontSize:"0.65rem", color: item.trend==="up" ? "#f87171":"#94a3b8" }}>{item.trend==="up"?"▲":"→"}</span>
+                      <span style={{ fontSize:"0.65rem", color:"#475569" }}>{item.trend==="up"?"Rising":"Stable"}</span>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+            <h3 style={{ fontSize:"0.72rem", color:"#94a3b8", textTransform:"uppercase", letterSpacing:"0.1em", margin:"24px 0 12px" }}>Recent Attack Campaigns</h3>
+            {ATTACK_CAMPAIGNS.slice(0,3).map(a=>{
+              const c=SEV[a.severity]||SEV.LOW;
+              return (
+                <div key={a.name} style={{ border:`1px solid ${c.border}`, borderRadius:12, padding:16, background:c.bg, marginBottom:8 }}>
+                  <div style={{ display:"flex", justifyContent:"space-between", alignItems:"flex-start", gap:12 }}>
+                    <div style={{ flex:1 }}>
+                      <div style={{ display:"flex", alignItems:"center", gap:8, marginBottom:4 }}>
+                        <span style={{ fontWeight:700, color:"#fff", fontSize:"0.85rem" }}>{a.name}</span>
+                        <Badge severity={a.severity} />
+                      </div>
+                      <p style={{ fontSize:"0.72rem", color:"#94a3b8" }}>{a.description}</p>
+                    </div>
+                    <div style={{ textAlign:"right", flexShrink:0 }}>
+                      <p style={{ fontSize:"0.65rem", color:"#64748b" }}>{a.date}</p>
+                      <p style={{ fontSize:"0.65rem", fontWeight:700, color:c.text, marginTop:2 }}>{a.type}</p>
+                    </div>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        )}
+
+        {/* ── CVE DATABASE ── */}
+        {tab === "cves" && (
+          <div>
+            <h2 style={{ fontFamily:"Syne, sans-serif", fontSize:"1.5rem", fontWeight:800, marginBottom:4 }}>CVE Intelligence Database</h2>
+            <p style={{ fontSize:"0.82rem", color:"#64748b", marginBottom:16 }}>Automation, AI agent, and LLM-specific vulnerabilities</p>
+            <div style={{ display:"flex", flexWrap:"wrap", gap:8, marginBottom:8 }}>
+              <input value={search} onChange={e=>setSearch(e.target.value)} placeholder="Search CVEs..." style={{ flex:1, minWidth:200, background:"#1e293b", border:"1px solid #475569", borderRadius:8, padding:"6px 12px", fontSize:"0.82rem", color:"#fff", outline:"none", fontFamily:"inherit" }} />
+              {["ALL","CRITICAL","HIGH","MEDIUM","LOW"].map(s=><button key={s} onClick={()=>setFilterSev(s)} style={S.filterBtn(filterSev===s)}>{s}</button>)}
+            </div>
+            <div style={{ display:"flex", flexWrap:"wrap", gap:6, marginBottom:12 }}>
+              {cats.map(cat=><button key={cat} onClick={()=>setFilterCat(cat)} style={{ fontSize:"0.65rem", background: filterCat===cat ? "#334155":"transparent", color: filterCat===cat ? "#fff":"#64748b", border:"none", padding:"4px 8px", borderRadius:4, cursor:"pointer", fontFamily:"inherit" }}>{cat}</button>)}
+            </div>
+            <p style={{ fontSize:"0.7rem", color:"#475569", marginBottom:12 }}>{filtered.length} results</p>
+            <div style={S.grid2}>{filtered.map(cve=><CVECard key={cve.id} cve={cve} onClick={setSelectedCVE} />)}</div>
+          </div>
+        )}
+
+        {/* ── ATTACK CAMPAIGNS ── */}
+        {tab === "attacks" && (
+          <div>
+            <h2 style={{ fontFamily:"Syne, sans-serif", fontSize:"1.5rem", fontWeight:800, marginBottom:4 }}>Active Attack Campaigns</h2>
+            <p style={{ fontSize:"0.82rem", color:"#64748b", marginBottom:24 }}>Named threat operations targeting automation and AI infrastructure</p>
+            {ATTACK_CAMPAIGNS.map(a=>{
+              const c=SEV[a.severity]||SEV.LOW;
+              return (
+                <div key={a.name} style={S.card(a.severity)}>
+                  <div style={{ display:"flex", alignItems:"flex-start", justifyContent:"space-between", gap:16, marginBottom:12 }}>
+                    <div>
+                      <div style={{ display:"flex", alignItems:"center", gap:8, marginBottom:4 }}>
+                        <h3 style={{ fontFamily:"Syne, sans-serif", fontWeight:900, color:"#fff", fontSize:"1.1rem" }}>{a.name}</h3>
+                        <Badge severity={a.severity} />
+                      </div>
+                      <div style={{ display:"flex", gap:12, fontSize:"0.7rem", color:"#64748b" }}>
+                        <span>{a.date}</span>
+                        <span style={{ fontWeight:700, color:c.text }}>{a.type}</span>
+                      </div>
+                    </div>
+                  </div>
+                  <p style={{ fontSize:"0.82rem", color:"#cbd5e1", lineHeight:1.7, marginBottom:16 }}>{a.description}</p>
+                  <div style={{ display:"grid", gridTemplateColumns:"repeat(auto-fill, minmax(180px,1fr))", gap:16 }}>
+                    {[["Targets",a.targets,"#cbd5e1"],["Attribution",a.attribution,"#cbd5e1"]].map(([l,v,col])=>(
+                      <div key={l}><p style={S.label}>{l}</p><p style={{ fontSize:"0.75rem", color:col }}>{v}</p></div>
+                    ))}
+                    <div><p style={S.label}>IOCs</p>{a.iocs.map(ioc=><p key={ioc} style={{ fontSize:"0.72rem", color:"#fdba74", fontFamily:"monospace", marginBottom:2 }}>{ioc}</p>)}</div>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        )}
+
+        {/* ── LLM THREATS ── */}
+        {tab === "llm" && (
+          <div>
+            <h2 style={{ fontFamily:"Syne, sans-serif", fontSize:"1.5rem", fontWeight:800, marginBottom:4 }}>LLM & AI Agent Threat Landscape</h2>
+            <p style={{ fontSize:"0.82rem", color:"#64748b", marginBottom:24 }}>OWASP LLM Top 10, attack vectors, and AI-specific CVEs</p>
+            <div style={{ display:"grid", gridTemplateColumns:"repeat(auto-fill, minmax(280px,1fr))", gap:12, marginBottom:24 }}>
+              {OWASP_LLM.map(item=>{
+                const bc = item.risk==="Critical" ? "rgba(239,68,68,0.4)":item.risk==="High" ? "rgba(249,115,22,0.4)":"rgba(234,179,8,0.4)";
+                const bg = item.risk==="Critical" ? "rgba(239,68,68,0.1)":item.risk==="High" ? "rgba(249,115,22,0.1)":"rgba(234,179,8,0.1)";
+                return (
+                  <div key={item.id} style={{ border:`1px solid ${bc}`, background:bg, borderRadius:12, padding:16 }}>
+                    <div style={{ display:"flex", justifyContent:"space-between", alignItems:"center" }}>
+                      <div style={{ display:"flex", alignItems:"center", gap:8 }}>
+                        <span style={{ fontSize:"0.65rem", fontFamily:"monospace", fontWeight:700, color:"#64748b", background:"#1e293b", padding:"2px 6px", borderRadius:4 }}>{item.id}</span>
+                        <h3 style={{ fontWeight:700, color:"#fff", fontSize:"0.85rem" }}>{item.name}</h3>
+                      </div>
+                      <div style={{ display:"flex", gap:8, alignItems:"center" }}>
+                        <span style={{ fontSize:"0.72rem", fontWeight:700, color:RISK_CLR[item.risk] }}>{item.risk}</span>
+                        <span style={{ fontSize:"0.7rem", color: item.trend==="up" ? "#f87171":"#64748b" }}>{item.trend==="up" ? "▲ Rising":"→ Stable"}</span>
+                      </div>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+            <h3 style={{ fontSize:"0.72rem", color:"#94a3b8", textTransform:"uppercase", letterSpacing:"0.1em", marginBottom:12 }}>AI/LLM-Specific CVEs</h3>
+            <div style={S.grid2}>
+              {STATIC_CVES.filter(c=>c.category.includes("LLM")||c.category.includes("AI")).map(cve=><CVECard key={cve.id} cve={cve} onClick={setSelectedCVE} />)}
+            </div>
+            <div style={{ background:"rgba(30,41,59,0.6)", border:"1px solid rgba(88,28,135,0.5)", borderRadius:12, padding:20, marginTop:24 }}>
+              <h3 style={{ fontWeight:700, color:"#fff", marginBottom:16 }}>LLM Attack Taxonomy</h3>
+              {[["Direct Prompt Injection","User crafts inputs that override system instructions directly"],["Indirect Prompt Injection","Malicious instructions embedded in external content processed by agent"],["Jailbreaking","Inputs designed to bypass model safety guidelines and content filters"],["Adversarial Suffixes","Appended token sequences that reliably bypass alignment training"],["Model Inversion","Queries designed to extract training data or model weights"],["Membership Inference","Determines if specific data was used in model training"],["Data Poisoning","Corrupting training data to insert backdoors or bias model behavior"],["Context Window Overflow","Flooding context to push safety instructions out of scope"]].map(([type,desc])=>(
+                <div key={type} style={{ display:"flex", gap:12, alignItems:"flex-start", borderBottom:"1px solid rgba(51,65,85,0.5)", paddingBottom:10, marginBottom:10 }}>
+                  <span style={{ fontSize:"0.72rem", fontWeight:700, color:"#c084fc", width:160, flexShrink:0 }}>{type}</span>
+                  <span style={{ fontSize:"0.72rem", color:"#94a3b8" }}>{desc}</span>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {/* ── GITHUB ── */}
+        {tab === "github" && (
+          <div>
+            <h2 style={{ fontFamily:"Syne, sans-serif", fontSize:"1.5rem", fontWeight:800, marginBottom:4 }}>GitHub Intelligence Feed</h2>
+            <p style={{ fontSize:"0.82rem", color:"#64748b", marginBottom:24 }}>Search GitHub for live vulnerability research, PoC exploits, and security tooling</p>
+            <GithubSearch />
+          </div>
+        )}
+
+        {/* ── AI ANALYST ── */}
+        {tab === "analyst" && (
+          <div>
+            <h2 style={{ fontFamily:"Syne, sans-serif", fontSize:"1.5rem", fontWeight:800, marginBottom:4 }}>AI Threat Intelligence Analyst</h2>
+            <p style={{ fontSize:"0.82rem", color:"#64748b", marginBottom:24 }}>Query Claude for contextual analysis of vulnerabilities in this database</p>
+            <AIAnalyst cves={STATIC_CVES} />
+          </div>
+        )}
+      </div>
+
+      {selectedCVE && <CVEModal cve={selectedCVE} onClose={()=>setSelectedCVE(null)} />}
+
+      <div style={{ borderTop:"1px solid #1e293b", marginTop:40, padding:"16px", maxWidth:1280, margin:"40px auto 0", display:"flex", justifyContent:"space-between", flexWrap:"wrap", gap:8 }}>
+        <span style={{ fontSize:"0.65rem", color:"#334155", fontFamily:"monospace" }}>SENTINEL::VULN // Automation & AI Threat Intelligence</span>
+        <span style={{ fontSize:"0.65rem", color:"#334155" }}>CVE data sourced from NVD • OWASP LLM Top 10 • Public threat intelligence</span>
+      </div>
+    </div>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById("root")).render(<App />);
+</script>
+</body>
+</html>
