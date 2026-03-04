@@ -529,48 +529,129 @@ function GithubSearch() {
 function AIAnalyst({ cves }) {
   const [analysis, setAnalysis] = useState("");
   const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
   const [prompt, setPrompt] = useState("Summarize the top 3 automation vulnerabilities and give board-level recommendations.");
 
+  const SUGGESTED = [
+    "What board-level actions should be taken for the CRITICAL CVEs in this database?",
+    "Which CVEs affect CI/CD automation pipelines specifically?",
+    "Create an executive summary of the LLM attack landscape for a non-technical audience.",
+    "What common remediation steps apply to the majority of these vulnerabilities?",
+    "Rank these attack campaigns by business risk for a financial services firm.",
+  ];
+
   const run = async () => {
-    setLoading(true); setAnalysis("");
+    if (!prompt.trim()) return;
+    setLoading(true); setAnalysis(""); setError("");
     try {
       const ctx = cves.slice(0,5).map(c=>`${c.id}: ${c.title} (CVSS ${c.cvss}) — ${c.description}`).join("\n");
-      const res = await fetch("https://api.anthropic.com/v1/messages", {
-        method:"POST", headers:{"Content-Type":"application/json"},
-        body: JSON.stringify({ model:"claude-sonnet-4-20250514", max_tokens:1000,
-          system:"You are a cybersecurity expert specializing in automation vulnerabilities, AI agent security, and LLM attack vectors. Provide concise, actionable intelligence suitable for both technical teams and executive leadership.",
-          messages:[{ role:"user", content:`Vulnerability intelligence:\n\n${ctx}\n\nQuery: ${prompt}` }]
+      const systemMsg = "You are a cybersecurity expert specializing in automation vulnerabilities, AI agent security, and LLM attack vectors. Provide concise, actionable intelligence suitable for both technical teams and executive leadership. Use clear structure with bullet points where appropriate.";
+      const fullPrompt = `${systemMsg}\n\nVulnerability intelligence context:\n${ctx}\n\nAnalyst query: ${prompt}`;
+
+      // Pollinations AI — free, no API key, works from any static site
+      const res = await fetch("https://text.pollinations.ai/openai", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          model: "openai",
+          messages: [
+            { role: "system", content: systemMsg },
+            { role: "user", content: `Vulnerability intelligence context:\n${ctx}\n\nAnalyst query: ${prompt}` }
+          ],
+          max_tokens: 900,
+          temperature: 0.4
         })
       });
+
+      if (!res.ok) {
+        const errText = await res.text();
+        throw new Error(`API error ${res.status}: ${errText.slice(0,120)}`);
+      }
+
       const data = await res.json();
-      setAnalysis(data.content?.[0]?.text || "No response received.");
-    } catch(e) { setAnalysis(`Error: ${e.message}`); }
-    finally { setLoading(false); }
+      const text = data?.choices?.[0]?.message?.content
+        || data?.content?.[0]?.text
+        || data?.text
+        || JSON.stringify(data);
+      setAnalysis(text);
+    } catch(e) {
+      setError(`Failed to reach AI service: ${e.message}. Please try again in a moment.`);
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
     <div style={{ background:"rgba(30,41,59,0.6)", border:"1px solid rgba(22,78,99,0.5)", borderRadius:12, padding:20 }}>
+      {/* Header */}
       <div style={{ display:"flex", alignItems:"center", gap:8, marginBottom:16 }}>
         <div style={{ width:8, height:8, borderRadius:"50%", background:"#22d3ee", animation:"pulse 2s infinite" }} />
         <h3 style={{ fontWeight:700, color:"#fff", fontSize:"0.9rem" }}>AI Threat Intelligence Analyst</h3>
-        <span style={{ fontSize:"0.65rem", color:"#0891b2", marginLeft:"auto" }}>Powered by Claude</span>
+        <span style={{ fontSize:"0.65rem", color:"#0891b2", marginLeft:"auto" }}>Powered by Pollinations AI · Free · No Key Required</span>
       </div>
-      <textarea value={prompt} onChange={e=>setPrompt(e.target.value)} rows={3}
-        style={{ width:"100%", background:"#0f172a", border:"1px solid #475569", borderRadius:8, padding:"8px 12px", fontSize:"0.82rem", color:"#fff", outline:"none", resize:"none", fontFamily:"inherit", marginBottom:12, display:"block" }} />
-      <button onClick={run} disabled={loading}
-        style={{ width:"100%", background: loading ? "#334155":"linear-gradient(to right, #0e7490, #1d4ed8)", color: loading ? "#64748b":"#fff", border:"none", borderRadius:8, padding:"8px 0", fontWeight:700, fontSize:"0.82rem", cursor: loading ? "default":"pointer", fontFamily:"inherit" }}>
-        {loading ? "Analyzing threat intelligence…" : "Run AI Analysis"}
+
+      {/* Info banner */}
+      <div style={{ background:"rgba(6,182,212,0.08)", border:"1px solid rgba(6,182,212,0.2)", borderRadius:8, padding:"10px 14px", marginBottom:14, display:"flex", gap:10, alignItems:"flex-start" }}>
+        <span style={{ fontSize:"0.9rem" }}>🌐</span>
+        <p style={{ fontSize:"0.72rem", color:"#94a3b8", lineHeight:1.6 }}>
+          This analyst runs entirely in your browser using the <strong style={{ color:"#22d3ee" }}>Pollinations AI</strong> free public API — no API key, no account, no cost. Works on GitHub Pages and any static host.
+        </p>
+      </div>
+
+      {/* Prompt input */}
+      <textarea
+        value={prompt}
+        onChange={e=>setPrompt(e.target.value)}
+        onKeyDown={e=>{ if(e.key==="Enter" && e.ctrlKey) run(); }}
+        rows={3}
+        placeholder="Ask about vulnerabilities, threat actors, remediation strategies..."
+        style={{ width:"100%", background:"#0f172a", border:"1px solid #475569", borderRadius:8, padding:"10px 14px", fontSize:"0.82rem", color:"#fff", outline:"none", resize:"none", fontFamily:"inherit", marginBottom:10, display:"block" }}
+      />
+      <p style={{ fontSize:"0.65rem", color:"#475569", marginBottom:10 }}>Tip: Press Ctrl+Enter to run</p>
+
+      {/* Run button */}
+      <button
+        onClick={run}
+        disabled={loading || !prompt.trim()}
+        style={{ width:"100%", background: (loading||!prompt.trim()) ? "#1e293b":"linear-gradient(to right, #0e7490, #1d4ed8)", color: (loading||!prompt.trim()) ? "#475569":"#fff", border:`1px solid ${(loading||!prompt.trim()) ? "#334155":"#0e7490"}`, borderRadius:8, padding:"10px 0", fontWeight:700, fontSize:"0.82rem", cursor:(loading||!prompt.trim()) ? "default":"pointer", fontFamily:"inherit", transition:"all 0.2s" }}>
+        {loading
+          ? <span style={{ display:"flex", alignItems:"center", justifyContent:"center", gap:8 }}>
+              <span style={{ width:14, height:14, border:"2px solid #475569", borderTopColor:"#22d3ee", borderRadius:"50%", display:"inline-block", animation:"spin 0.8s linear infinite" }} />
+              Analyzing threat intelligence…
+            </span>
+          : "⚡ Run AI Analysis"}
       </button>
-      {analysis && (
-        <div style={{ marginTop:16, background:"rgba(15,23,42,0.8)", border:"1px solid #334155", borderRadius:8, padding:16 }}>
-          <p style={{ fontSize:"0.65rem", color:"#0891b2", textTransform:"uppercase", letterSpacing:"0.1em", marginBottom:8 }}>Analysis Output</p>
-          <p style={{ fontSize:"0.82rem", color:"#cbd5e1", lineHeight:1.7, whiteSpace:"pre-wrap" }}>{analysis}</p>
+
+      {/* Error */}
+      {error && (
+        <div style={{ marginTop:12, background:"rgba(239,68,68,0.1)", border:"1px solid rgba(239,68,68,0.3)", borderRadius:8, padding:12 }}>
+          <p style={{ fontSize:"0.75rem", color:"#f87171" }}>⚠ {error}</p>
         </div>
       )}
-      <div style={{ marginTop:16, background:"rgba(15,23,42,0.6)", border:"1px solid rgba(51,65,85,0.5)", borderRadius:8, padding:12 }}>
-        <p style={{ fontSize:"0.65rem", color:"#64748b", textTransform:"uppercase", letterSpacing:"0.1em", marginBottom:8 }}>Suggested Queries</p>
-        {["What board-level actions should be taken for the CRITICAL CVEs in this database?","Which CVEs affect CI/CD automation pipelines specifically?","Create an executive summary of the LLM attack landscape for a non-technical audience.","What common remediation steps apply to the majority of these vulnerabilities?","Rank these attack campaigns by business risk for a financial services firm."].map(q=>(
-          <p key={q} onClick={()=>setPrompt(q)} style={{ fontSize:"0.72rem", color:"#94a3b8", borderLeft:"2px solid #155e75", paddingLeft:10, marginBottom:8, cursor:"pointer" }}>{q}</p>
+
+      {/* Output */}
+      {analysis && (
+        <div style={{ marginTop:16, background:"rgba(15,23,42,0.9)", border:"1px solid #1e3a4a", borderRadius:8, padding:16 }}>
+          <div style={{ display:"flex", alignItems:"center", gap:8, marginBottom:10 }}>
+            <span style={{ width:6, height:6, borderRadius:"50%", background:"#22c55e", display:"inline-block" }} />
+            <p style={{ fontSize:"0.65rem", color:"#0891b2", textTransform:"uppercase", letterSpacing:"0.1em" }}>Analysis Output</p>
+          </div>
+          <p style={{ fontSize:"0.82rem", color:"#cbd5e1", lineHeight:1.8, whiteSpace:"pre-wrap" }}>{analysis}</p>
+        </div>
+      )}
+
+      {/* Suggested queries */}
+      <div style={{ marginTop:16, background:"rgba(15,23,42,0.6)", border:"1px solid rgba(51,65,85,0.5)", borderRadius:8, padding:14 }}>
+        <p style={{ fontSize:"0.65rem", color:"#64748b", textTransform:"uppercase", letterSpacing:"0.1em", marginBottom:10 }}>
+          Suggested Queries — click to load
+        </p>
+        {SUGGESTED.map(q=>(
+          <div key={q} onClick={()=>setPrompt(q)}
+            style={{ fontSize:"0.72rem", color:"#94a3b8", borderLeft:"2px solid #155e75", paddingLeft:10, marginBottom:10, cursor:"pointer", lineHeight:1.5, transition:"color 0.15s" }}
+            onMouseEnter={e=>e.currentTarget.style.color="#22d3ee"}
+            onMouseLeave={e=>e.currentTarget.style.color="#94a3b8"}>
+            {q}
+          </div>
         ))}
       </div>
     </div>
